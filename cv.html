@@ -13,14 +13,14 @@
     body {
       margin: 0;
       padding: 0;
-      font-family: 'Bai Jamjuree', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #f5f5f7;
-      color: #111111;
+      font-family: 'Bai Jamjuree', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f3f4f6;
+      color: #14171c;
     }
     .cv-toolbar {
       background: #ffffff;
-      border-bottom: 1px solid #e4e4e8;
-      padding: 12px 24px;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 14px 28px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -34,94 +34,121 @@
       flex-wrap: wrap;
     }
     .btn {
-      padding: 8px 16px;
-      border-radius: 8px;
+      padding: 9px 18px;
+      border-radius: 7px;
       font-family: inherit;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
-      border: 1.5px solid #111111;
+      border: 1.5px solid #182538;
       transition: all 0.2s ease;
     }
-    .btn-outline { background: #ffffff; color: #111111; }
-    .btn-outline:hover { border-color: #e63929; color: #e63929; }
-    .btn-red { background: #e63929; color: #ffffff; border-color: #e63929; }
-    .btn-red:hover { background: #cf2c1d; }
+    .btn-outline { background: #ffffff; color: #182538; }
+    .btn-outline:hover { background: #f3f4f6; }
+    .btn-primary { background: #182538; color: #ffffff; border-color: #182538; }
+    .btn-primary:hover { background: #0f172a; }
+
     .cv-sheet {
-      max-width: 860px;
-      margin: 28px auto 50px;
+      max-width: 820px;
+      margin: 36px auto 64px;
       background: #ffffff;
-      border: 1px solid #e5e5ea;
-      border-top: 5px solid #e63929;
-      border-radius: 12px;
-      padding: 42px 46px;
-      box-shadow: 0 14px 40px rgba(17, 17, 17, 0.08);
+      border: 1px solid #e5e7eb;
+      border-top: 5px solid #182538;
+      border-radius: 10px;
+      padding: 52px 56px;
+      box-shadow: 0 16px 45px rgba(15, 23, 42, 0.07);
+    }
+    .cv-header {
+      padding-bottom: 22px;
+      border-bottom: 1.5px solid #182538;
     }
     .cv-header h1 {
       margin: 0;
       font-size: 2.2rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #182538;
     }
     .cv-role {
-      color: #e63929;
-      font-size: 0.95rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      color: #3d424d;
+      font-size: 0.98rem;
+      font-weight: 600;
       margin: 6px 0 10px;
     }
     .cv-contact {
-      font-size: 0.86rem;
-      color: #555555;
-      padding-bottom: 16px;
-      border-bottom: 2px solid #111111;
+      font-size: 0.88rem;
+      color: #6b7280;
+      letter-spacing: 0.01em;
     }
-    .cv-section { margin-top: 24px; }
+    .cv-section { margin-top: 28px; }
     .cv-section h2 {
-      font-size: 0.92rem;
-      font-weight: 800;
-      letter-spacing: 0.12em;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #e63929;
-      border-bottom: 1px solid #e4e4e8;
-      padding-bottom: 6px;
-      margin: 0 0 12px;
+      color: #182538;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 7px;
+      margin: 0 0 14px;
     }
-    .cv-entry { margin-bottom: 14px; }
+    .cv-summary {
+      margin: 0;
+      font-size: 0.94rem;
+      line-height: 1.68;
+      color: #3d424d;
+    }
+    .cv-entry { margin-bottom: 18px; }
+    .cv-entry:last-child { margin-bottom: 0; }
     .cv-entry-head {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
     }
-    .cv-entry-head strong { font-size: 1rem; color: #111111; }
-    .cv-entry-meta { font-size: 0.8rem; font-weight: 700; color: #e63929; }
+    .cv-entry-head strong { font-size: 1rem; color: #14171c; }
+    .cv-entry-meta { font-size: 0.82rem; font-weight: 600; color: #6b7280; }
     .cv-entry p {
-      margin: 4px 0 0;
-      font-size: 0.9rem;
-      line-height: 1.55;
-      color: #444340;
+      margin: 5px 0 0;
+      font-size: 0.92rem;
+      line-height: 1.62;
+      color: #3d424d;
     }
     .cv-entry-links {
-      margin-top: 4px;
-      font-size: 0.8rem;
-      color: #111111;
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: #6b7280;
     }
-    .cv-entry-links a { color: #e63929; text-decoration: none; font-weight: 600; }
+    .cv-entry-links a {
+      color: #182538;
+      text-decoration: underline;
+      font-weight: 600;
+    }
     .cv-skills {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
     .cv-skill-tag {
-      border: 1px solid #dcdce2;
-      background: #fafafa;
-      padding: 4px 10px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #1f2937;
+      padding: 5px 12px;
       border-radius: 6px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
+    }
+    .cv-spoken {
+      margin: 14px 0 0;
+      font-size: 0.88rem;
+      color: #4b5563;
+    }
+    @media screen and (max-width: 700px) {
+      .cv-sheet {
+        margin: 16px;
+        padding: 28px 22px;
+      }
     }
     @media print {
       body { background: #ffffff; }
@@ -130,7 +157,7 @@
         margin: 0;
         border: none;
         box-shadow: none;
-        padding: 16px 24px;
+        padding: 18px 26px;
         max-width: 100%;
       }
     }
@@ -141,20 +168,20 @@
     <a href="index.html" class="btn btn-outline">Back to Portfolio</a>
     <div class="cv-toolbar-actions">
       <a href="CV.pdf" download="Anunay_Brini_CV.pdf" class="btn btn-outline">Download CV.pdf</a>
-      <button type="button" class="btn btn-red" onclick="window.print()">Print / Save Live PDF</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
     </div>
   </div>
 
   <main class="cv-sheet" id="cv-sheet">
     <div class="cv-header">
       <h1>ANUNAY BRINI</h1>
-      <div class="cv-role" id="cv-role">FULL STACK DEVELOPER | UI/UX &amp; GRAPHIC DESIGNER | ML PRACTITIONER</div>
-      <div class="cv-contact" id="cv-contact">Loading latest portfolio details...</div>
+      <div class="cv-role">Full Stack Developer &nbsp;|&nbsp; UI/UX Designer &nbsp;|&nbsp; Machine Learning Practitioner</div>
+      <div class="cv-contact" id="cv-contact">Loading...</div>
     </div>
 
     <section class="cv-section">
-      <h2>About Me</h2>
-      <p id="cv-about"></p>
+      <h2>Summary</h2>
+      <p class="cv-summary" id="cv-about"></p>
     </section>
 
     <section class="cv-section">
@@ -163,24 +190,19 @@
     </section>
 
     <section class="cv-section">
-      <h2>Experience &amp; Roles</h2>
+      <h2>Experience</h2>
       <div id="cv-journey"></div>
     </section>
 
     <section class="cv-section">
-      <h2>Projects (Auto-Synced)</h2>
+      <h2>Selected Projects</h2>
       <div id="cv-projects"></div>
     </section>
 
     <section class="cv-section">
-      <h2>Achievements</h2>
-      <div id="cv-achievements"></div>
-    </section>
-
-    <section class="cv-section">
-      <h2>Skills &amp; Languages</h2>
+      <h2>Technical Skills &amp; Languages</h2>
       <div class="cv-skills" id="cv-skills"></div>
-      <p id="cv-spoken" style="margin-top:10px; font-size:0.88rem; color:#555;"></p>
+      <p class="cv-spoken" id="cv-spoken"></p>
     </section>
   </main>
 
@@ -197,10 +219,10 @@
         data = await r.json();
       }
       const p = data.profile || {};
+      // Intentionally omit phone number for privacy
       document.getElementById('cv-contact').textContent =
-        [p.email, p.phone, p.locationFull, p.githubUrl].filter(Boolean).join('  |  ');
-      document.getElementById('cv-about').textContent =
-        [p.aboutSubheadline, p.aboutBio].filter(Boolean).join(' ');
+        [p.email, p.locationFull, p.githubUrl].filter(Boolean).join('   |   ');
+      document.getElementById('cv-about').textContent = p.aboutSubheadline || '';
 
       document.getElementById('cv-education').innerHTML = `
         <div class="cv-entry">
@@ -210,7 +232,13 @@
         ${p.school ? `<div class="cv-entry"><div class="cv-entry-head"><strong>${p.school}</strong></div></div>` : ''}
       `;
 
-      document.getElementById('cv-journey').innerHTML = (data.journey || []).map(j => `
+      const experience = (data.journey || []).filter(j =>
+        !String(j.company || '').toLowerCase().includes('degree') &&
+        !String(j.company || '').toLowerCase().includes('school') &&
+        !String(j.company || '').toLowerCase().includes('rajagiri')
+      );
+
+      document.getElementById('cv-journey').innerHTML = experience.map(j => `
         <div class="cv-entry">
           <div class="cv-entry-head"><strong>${j.title}</strong><span class="cv-entry-meta">${j.period}</span></div>
           <p>${j.description}</p>
@@ -219,20 +247,16 @@
 
       document.getElementById('cv-projects').innerHTML = (data.projects || []).map(proj => `
         <div class="cv-entry">
-          <div class="cv-entry-head"><strong>${proj.title}</strong><span class="cv-entry-meta">${proj.category}</span></div>
+          <div class="cv-entry-head">
+            <strong>${proj.title}</strong>
+            <span class="cv-entry-meta">${proj.techStack || (proj.languages || []).join(', ')}</span>
+          </div>
           <p>${proj.description}</p>
           <div class="cv-entry-links">
-            ${proj.techStack ? `<span><strong>Stack:</strong> ${proj.techStack}</span>` : ''}
-            ${proj.liveUrl ? ` &nbsp;|&nbsp; <a href="${proj.liveUrl}" target="_blank">Live Website</a>` : ''}
-            ${proj.repoUrl ? ` &nbsp;|&nbsp; <a href="${proj.repoUrl}" target="_blank">GitHub</a>` : ''}
+            ${proj.liveUrl ? `<a href="${proj.liveUrl}" target="_blank">Live Website</a>` : ''}
+            ${(proj.liveUrl && proj.repoUrl) ? ' &nbsp;|&nbsp; ' : ''}
+            ${proj.repoUrl ? `<a href="${proj.repoUrl}" target="_blank">GitHub</a>` : ''}
           </div>
-        </div>
-      `).join('');
-
-      document.getElementById('cv-achievements').innerHTML = (data.achievements || []).map(a => `
-        <div class="cv-entry">
-          <div class="cv-entry-head"><strong>${a.title} (${a.issuer})</strong><span class="cv-entry-meta">${a.year}</span></div>
-          <p>${a.description}</p>
         </div>
       `).join('');
 
