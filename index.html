@@ -142,6 +142,7 @@
           <div class="hero-buttons">
             <a href="#Projects" class="button-primary w-button"><div>Explore Projects</div></a>
             <a href="about.html" class="button-secondary w-button"><div>About Me</div></a>
+            <a href="cv.html" class="button-secondary w-button"><div>View CV</div></a>
           </div>
         </div>
         <div class="hero-image-container">
@@ -548,6 +549,35 @@
     </div>
   </div>
 
+  <!-- Skills & Tech Stack Section (Synced with CV & GitHub) -->
+  <div class="section-regular" id="Skills">
+    <div class="container">
+      <div class="heading-wrapper">
+        <h2>Skills &amp; Technologies</h2>
+      </div>
+      <div class="skills-showcase-wrap" id="skills-showcase">
+        <span class="skill-pill">Python</span>
+        <span class="skill-pill">scikit-learn</span>
+        <span class="skill-pill">TypeScript</span>
+        <span class="skill-pill">JavaScript</span>
+        <span class="skill-pill">PHP</span>
+        <span class="skill-pill">Laravel</span>
+        <span class="skill-pill">Blade</span>
+        <span class="skill-pill">C</span>
+        <span class="skill-pill">Java</span>
+        <span class="skill-pill">HTML</span>
+        <span class="skill-pill">CSS</span>
+        <span class="skill-pill">FastAPI</span>
+        <span class="skill-pill">MySQL</span>
+        <span class="skill-pill">Figma</span>
+        <span class="skill-pill">UI/UX Design</span>
+        <span class="skill-pill">Graphic Designing</span>
+        <span class="skill-pill">Machine Learning</span>
+        <span class="skill-pill">RAG / ChromaDB</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Technical Interests Section -->
   <div class="section-large" id="Interests">
     <div class="container">
@@ -609,7 +639,40 @@
     </div>
   </div>
 
-    <!-- Simple Footer -->
+    <!-- Project Details Popup Modal -->
+  <div id="project-modal" class="project-modal" role="dialog" aria-modal="true" aria-labelledby="modal-proj-title" style="display:none;">
+    <div class="project-modal-backdrop" id="modal-backdrop"></div>
+    <div class="project-modal-dialog">
+      <button type="button" class="project-modal-close" id="modal-close-btn" aria-label="Close Project Details">&times;</button>
+      <div class="project-modal-grid">
+        <div class="project-modal-media">
+          <img id="modal-proj-img" src="" alt=""/>
+        </div>
+        <div class="project-modal-body">
+          <div class="badge-category"><div class="project-category-text" id="modal-proj-category"></div></div>
+          <h2 id="modal-proj-title"></h2>
+          <p class="paragraph-large" id="modal-proj-desc"></p>
+
+          <div class="modal-github-box">
+            <div class="modal-box-title">Languages &amp; GitHub Repository Details</div>
+            <div id="modal-lang-bar" class="modal-lang-bar"></div>
+            <div id="modal-lang-list" class="modal-lang-list"></div>
+            <div id="modal-repo-meta" class="modal-repo-meta"></div>
+          </div>
+
+          <div class="project-focus-box">
+            <div class="focus-title" id="modal-focus-title">Focus Areas:</div>
+            <div class="focus-tags" id="modal-focus-tags"></div>
+            <div class="tech-stack-line" id="modal-tech-stack"></div>
+          </div>
+
+          <div class="project-links-row modal-actions" id="modal-actions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simple Footer -->
   <footer class="section-footer simple-footer">
     <div class="simple-footer-inner">
       <div class="simple-footer-brand">ANUNAY<span class="red-dot">.</span> BRINI</div>

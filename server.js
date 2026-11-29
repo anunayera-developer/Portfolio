@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { execFile } = require('child_process');
 
 const PORT = process.env.PORT || 3000;
 const ROOT_DIR = __dirname;
@@ -64,6 +65,14 @@ function loadPortfolio() {
 
 function savePortfolio(data) {
   fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(data, null, 2), 'utf8');
+  // Auto-regenerate CV.pdf whenever portfolio projects, roles, achievements, or profile change
+  const cvScript = path.join(ROOT_DIR, 'scripts', 'generate_cv.py');
+  if (fs.existsSync(cvScript)) {
+    execFile('python', [cvScript], { cwd: ROOT_DIR }, (err) => {
+      if (err) console.error('[CV AUTO-UPDATE ERROR]', err.message);
+      else console.log('[CV AUTO-UPDATE] Regenerated CV.pdf');
+    });
+  }
 }
 
 function loadMessages() {

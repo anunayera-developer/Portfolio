@@ -1931,6 +1931,206 @@ body {
 }
 
 /* ============================================================
+   SKILLS SHOWCASE
+   ============================================================ */
+.skills-showcase-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.skill-pill {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: all 0.2s ease;
+}
+
+.skill-pill:hover {
+  background-color: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+  transform: translateY(-2px);
+}
+
+/* ============================================================
+   PROJECT DETAILS POPUP MODAL
+   ============================================================ */
+.project-item {
+  cursor: pointer;
+}
+
+.project-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.project-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.project-modal-dialog {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 920px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e5e5ea;
+  border-top: 4px solid var(--red);
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 28px 70px rgba(17, 17, 17, 0.35);
+  animation: modalReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modalReveal {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.project-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e0e0e6;
+  background: #ffffff;
+  color: #111111;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.project-modal-close:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
+}
+
+.project-modal-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.25fr;
+  gap: 26px;
+  align-items: start;
+}
+
+.project-modal-media img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  object-fit: cover;
+  display: block;
+}
+
+.project-modal-body h2 {
+  margin: 0 0 10px 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #111111;
+}
+
+.modal-github-box {
+  background: #fafafa;
+  border: 1px solid #e6e6eb;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 14px 0;
+}
+
+.modal-box-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #111111;
+  margin-bottom: 8px;
+}
+
+.modal-lang-bar {
+  display: flex;
+  height: 8px;
+  width: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #e8e8ee;
+  margin-bottom: 8px;
+}
+
+.modal-lang-seg {
+  height: 100%;
+}
+
+.modal-lang-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #222222;
+}
+
+.modal-lang-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.modal-lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.modal-repo-meta {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #dcdce2;
+  font-size: 0.78rem;
+  color: #555555;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.modal-actions {
+  margin-top: 16px;
+}
+
+@media screen and (max-width: 767px) {
+  .project-modal-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .project-modal-dialog {
+    padding: 20px;
+  }
+}
+
+/* ============================================================
    SIMPLE FOOTER
    ============================================================ */
 .section-footer.simple-footer {

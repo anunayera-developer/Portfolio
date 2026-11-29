@@ -14,14 +14,44 @@
     "heroImage": "images/anunay_hero_portrait.jpg",
     "aboutEyebrowFirst": "ANUNAY",
     "aboutEyebrowSecond": "BRINI",
-    "aboutHeadline": "B.Sc. (Hons.) CS Student & Full Stack Developer.",
-    "aboutSubheadline": "I am a B.Sc. Computer Science (Honours) student (2024–2028) at Rajagiri College of Social Sciences, Full Stack Developer, UI/UX Designer, and Graphic Designer.",
-    "aboutBio": "I began my industry journey at ERA, a college startup, working as a UI/UX Designer crafting user interfaces and product designs. I then moved to Developer Lab—which was originally a sub-company under ERA and is now a standalone company—expanding my scope into Graphic Designing and Full Stack Web Development. I thrive at the intersection of robust backend logic and elegant visual experiences.",
-    "education": "B.Sc. (Hons.) Computer Science",
+    "aboutHeadline": "B.Sc. (Hons.) CS with Data Analytics & Full Stack Developer.",
+    "aboutSubheadline": "I am a web developer and machine learning practitioner pursuing B.Sc. (Hons.) Computer Science with Data Analytics (2024–2028) at Rajagiri College of Social Sciences, focused on building clean, user-friendly interfaces backed by practical ML models.",
+    "aboutBio": "I began my industry journey at ERA as a UI/UX Designer creating mobile-first layouts and intuitive user flows in Figma for web and ML demo applications. I then moved to Developer Lab—originally a sub-company under ERA and now a standalone company—where I expanded into Full Stack Web Development, Graphic Designing, and integrating Python and scikit-learn machine learning models into production web tools.",
+    "education": "B.Sc. (Hons.) CS with Data Analytics",
     "college": "Rajagiri College of Social Sciences",
+    "school": "S.B.O.A. Public (Sr. Sec.) School (2022–2024)",
     "degreePeriod": "2024 – 2028",
     "graduationYear": "2028",
     "locationFull": "Kochi, Kerala, India",
+    "email": "anunaybrini@gmail.com",
+    "phone": "+91 8714422410",
+    "githubUrl": "https://github.com/anunayera-developer",
+    "linkedinHandle": "anunaybrini",
+    "skills": [
+      "Python",
+      "scikit-learn",
+      "TypeScript",
+      "JavaScript",
+      "PHP",
+      "Laravel",
+      "Blade",
+      "C",
+      "Java",
+      "HTML",
+      "CSS",
+      "FastAPI",
+      "MySQL",
+      "Figma",
+      "UI/UX Design",
+      "Graphic Designing",
+      "Machine Learning",
+      "RAG / ChromaDB"
+    ],
+    "spokenLanguages": [
+      "English",
+      "Malayalam",
+      "French"
+    ],
     "stats": [
       {
         "value": "7+",
@@ -44,34 +74,34 @@
     {
       "id": "role-1",
       "number": "01",
-      "title": "Developer Lab — Full Stack & Graphic Design",
-      "description": "Joined Developer Lab—initially established as a specialized sub-company under ERA and now operating as a standalone company. Spearheaded Full Stack Development and Graphic Designing, building end-to-end web apps, clean APIs, and modern visual branding.",
+      "title": "Developer Lab — Full Stack Developer & Graphic Designer",
+      "description": "Joined Developer Lab—initially established as a sub-company under ERA and now operating as a standalone company. Built and integrated machine learning models using Python and scikit-learn into web-based tools, developed clean UI interfaces, automated evaluation and prediction workflows, and crafted visual brand systems.",
       "company": "DEVELOPER LAB",
-      "period": "PRESENT"
+      "period": "2025 – PRESENT"
     },
     {
       "id": "role-2",
       "number": "02",
       "title": "ERA — UI/UX Designer & Module Development",
-      "description": "Worked at ERA, an innovative college startup. Led UI/UX design workflows, created intuitive interface prototypes, user journeys, and contributed key feature modules for flagship platforms like Mentur.",
+      "description": "Worked at ERA, an innovative college startup. Designed clean, user-focused UI/UX experiences using Figma, emphasizing usability, consistency, mobile-first layouts, intuitive user flows, and polished interfaces for web and ML demo applications like Mentur.",
       "company": "ERA STARTUP",
-      "period": "2024 – 2025"
+      "period": "2024"
     },
     {
       "id": "role-3",
       "number": "03",
-      "title": "Full Stack Engineering & AI Integration",
-      "description": "Engineered comprehensive web applications with Laravel, PHP, Python, FastAPI, and MySQL. Integrated intelligent features including RAG pipelines with ChromaDB and Ollama for automated assistance.",
-      "company": "WEB & AI SYSTEMS",
-      "period": "2025"
+      "title": "B.Sc. (Hons.) Computer Science with Data Analytics",
+      "description": "Pursuing 4-year Honours Degree (2024–2028) at Rajagiri College of Social Sciences. Focusing on data analytics, machine learning, algorithms, databases, and full-stack software engineering.",
+      "company": "RAJAGIRI COLLEGE",
+      "period": "2024 – 2028"
     },
     {
       "id": "role-4",
       "number": "04",
-      "title": "B.Sc. (Hons.) Computer Science Foundation",
-      "description": "Pursuing 4-year Honours Degree (2024–2028) at Rajagiri College of Social Sciences. Deepening theoretical fundamentals in data structures, algorithms, databases, and software engineering.",
-      "company": "HONOURS DEGREE",
-      "period": "2024 – 2028"
+      "title": "Higher Secondary — Computer Science",
+      "description": "Completed senior secondary education in Computer Science at S.B.O.A. Public (Sr. Sec.) School, building foundational programming skills in C, Python, and web fundamentals.",
+      "company": "S.B.O.A. PUBLIC SCHOOL",
+      "period": "2022 – 2024"
     }
   ],
   "achievements": [
@@ -84,34 +114,36 @@
     },
     {
       "id": "ach-2",
-      "title": "UI/UX & Brand Systems Contributor",
+      "title": "UI/UX & ML Workflow Engineering",
       "issuer": "Developer Lab",
       "year": "2024 – Present",
-      "description": "Transitioned from ERA's campus startup design team to leading visual identity, graphic design, and full-stack product delivery at standalone Developer Lab."
+      "description": "Transitioned from ERA's campus startup design team to integrating Python & scikit-learn ML workflows, graphic design, and full-stack product delivery at standalone Developer Lab."
     }
   ],
   "projects": [
     {
       "id": "proj-1",
-      "category": "Web Development",
+      "category": "Web Development | TypeScript",
       "title": "Lift Haus Gym",
-      "description": "A gym-related digital project focused on presenting fitness services through a modern web interface.",
+      "description": "A modern fitness web application built with React, TypeScript, and Vite, focused on presenting gym services, workout programs, and membership information through a clean responsive interface.",
       "image": "images/project_gym.jpg",
       "focusTitle": "Focus Areas:",
       "focusTags": [
+        "React & TypeScript",
         "Website Interface Design",
         "Fitness Information Presentation",
-        "User-friendly Navigation",
-        "Modern Visual Presentation"
+        "Responsive Navigation"
       ],
-      "techStack": "",
-      "repoUrl": "https://github.com/anunayera-developer/Gym"
+      "techStack": "TypeScript, React, Vite, CSS, JavaScript, HTML",
+      "languages": ["TypeScript", "CSS", "JavaScript", "HTML"],
+      "repoUrl": "https://github.com/anunayera-developer/Gym",
+      "liveUrl": ""
     },
     {
       "id": "proj-2",
       "category": "Software Development | Social Impact",
       "title": "Campus Food Saver",
-      "description": "A campus-focused food-saving concept designed to reduce food wastage by connecting surplus food with people who can use it.",
+      "description": "A campus-focused food-saving platform designed to reduce food wastage by connecting surplus food with people who can use it.",
       "image": "images/project_foodsaver.jpg",
       "focusTitle": "Core Concept:",
       "focusTags": [
@@ -120,14 +152,16 @@
         "Food Redistribution",
         "Campus Sustainability"
       ],
-      "techStack": "",
-      "repoUrl": "https://github.com/anunayera-developer/FoodSaver"
+      "techStack": "HTML, CSS, Web Interface",
+      "languages": ["HTML"],
+      "repoUrl": "https://github.com/anunayera-developer/FoodSaver",
+      "liveUrl": ""
     },
     {
       "id": "proj-3",
-      "category": "Full Stack Development | College Project",
+      "category": "Full Stack Development | Laravel",
       "title": "BikeMS – Bike Management System",
-      "description": "A web-based Bike Management System developed as a college project to manage bike-related operations through structured user roles and access control.",
+      "description": "A web-based Bike Management System developed with Laravel and PHP to manage bike-related operations through structured user roles and access control.",
       "image": "images/project_bikems.jpg",
       "focusTitle": "Key Modules:",
       "focusTags": [
@@ -138,14 +172,16 @@
         "Dashboard & Reports",
         "Role-Based Access Control"
       ],
-      "techStack": "Laravel, PHP, MySQL, HTML, CSS, JavaScript",
-      "repoUrl": "https://github.com/anunayera-developer/BikeMS"
+      "techStack": "Laravel, Blade, PHP, MySQL, CSS, JavaScript",
+      "languages": ["Blade", "PHP", "CSS", "JavaScript"],
+      "repoUrl": "https://github.com/anunayera-developer/BikeMS",
+      "liveUrl": ""
     },
     {
       "id": "proj-4",
-      "category": "Professional Experience | Full Stack Development",
+      "category": "Professional Experience | Full Stack & AI",
       "title": "Mentur",
-      "description": "Contributed to the development of Mentur, an educational and professional networking platform developed under ERA and Developer Lab, developing and integrating additional modules, AI integrations, and UI/UX flows rather than building from scratch.",
+      "description": "Contributed to Mentur, an educational and professional networking platform developed under ERA and Developer Lab, developing and integrating additional modules, AI integrations, and UI/UX flows.",
       "image": "images/project_mentur.jpg",
       "focusTitle": "Areas of Contribution:",
       "focusTags": [
@@ -155,13 +191,15 @@
         "Mentur AI Integration"
       ],
       "techStack": "Laravel, PHP, MySQL, FastAPI, Python, Ollama, ChromaDB, RAG",
-      "repoUrl": "https://github.com/anunayera-developer/mentur"
+      "languages": ["Blade", "PHP", "Python", "JavaScript", "CSS"],
+      "repoUrl": "https://github.com/anunayera-developer/mentur",
+      "liveUrl": ""
     },
     {
       "id": "proj-5",
       "category": "Software Development | Security",
       "title": "Secure File Sharing",
-      "description": "A project focused on providing a secure way to share files between users with controlled authorization and reliable data handling.",
+      "description": "A Laravel-based application focused on providing a secure way to share files between users with controlled authorization and reliable data handling.",
       "image": "images/project_secureshare.jpg",
       "focusTitle": "Core Concept:",
       "focusTags": [
@@ -170,14 +208,16 @@
         "Secure File Transfer",
         "User-Friendly Interface"
       ],
-      "techStack": "",
-      "repoUrl": "https://github.com/anunayera-developer/secure-file-sharing"
+      "techStack": "PHP, Laravel, Blade, JavaScript, CSS",
+      "languages": ["PHP", "Blade", "JavaScript", "CSS"],
+      "repoUrl": "https://github.com/anunayera-developer/secure-file-sharing",
+      "liveUrl": ""
     },
     {
       "id": "proj-6",
-      "category": "Game Development",
+      "category": "Game Development | JavaScript",
       "title": "Sudoku",
-      "description": "A digital Sudoku project focused on number puzzles, validation algorithms, and logical problem-solving.",
+      "description": "A digital Sudoku project built with JavaScript, CSS, and HTML focused on number puzzles, validation algorithms, and logical problem-solving.",
       "image": "images/project_sudoku.jpg",
       "focusTitle": "Focus Areas:",
       "focusTags": [
@@ -186,14 +226,16 @@
         "Interactive Gameplay",
         "User Experience"
       ],
-      "techStack": "",
-      "repoUrl": "https://github.com/anunayera-developer/Sudokku"
+      "techStack": "JavaScript, CSS, HTML",
+      "languages": ["JavaScript", "CSS", "HTML"],
+      "repoUrl": "https://github.com/anunayera-developer/Sudokku",
+      "liveUrl": ""
     },
     {
       "id": "proj-7",
       "category": "College Activity | Game Development",
       "title": "Tic-Tac-Toe",
-      "description": "A digital implementation of the classic Tic-Tac-Toe game developed as part of a college activity to explore state management and winning condition detection.",
+      "description": "A digital implementation of the classic Tic-Tac-Toe game built with JavaScript, CSS, and HTML to explore state management and winning condition detection.",
       "image": "images/project_tictactoe.jpg",
       "focusTitle": "Focus Areas:",
       "focusTags": [
@@ -202,30 +244,32 @@
         "Player Interactions",
         "Winning-Condition Detection"
       ],
-      "techStack": "",
-      "repoUrl": "https://github.com/anunayera-developer/Tic-Tac-Toe"
+      "techStack": "JavaScript, CSS, HTML",
+      "languages": ["JavaScript", "CSS", "HTML"],
+      "repoUrl": "https://github.com/anunayera-developer/Tic-Tac-Toe",
+      "liveUrl": ""
     }
   ],
   "interests": [
     {
       "id": "int-1",
       "title": "Full Stack Web Development",
-      "description": "Building end-to-end web applications, integrating frontend user experiences with backend databases and business logic."
+      "description": "Building end-to-end web applications with React, TypeScript, Laravel, PHP, FastAPI, and MySQL."
     },
     {
       "id": "int-2",
       "title": "UI/UX & Graphic Design",
-      "description": "Focusing on layout hierarchy, intuitive usability, responsive design systems, and polished digital aesthetics."
+      "description": "Crafting mobile-first layouts in Figma, visual brand systems, and intuitive user flows."
     },
     {
       "id": "int-3",
-      "title": "Machine Learning & AI",
-      "description": "Studying data processing, model training, intelligent systems, and retrieval-augmented generation (RAG) workflows."
+      "title": "Machine Learning & Data Analytics",
+      "description": "Integrating Python, scikit-learn models, automated prediction workflows, and RAG pipelines."
     },
     {
       "id": "int-4",
-      "title": "Software Development & Databases",
-      "description": "Designing relational schemas, structured application architectures, role-based access control, and secure file handling."
+      "title": "Software Architecture & Security",
+      "description": "Designing relational schemas, role-based access control, and secure file handling systems."
     }
   ]
 }

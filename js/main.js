@@ -454,7 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const projectsGrid = document.querySelector('.project-list-custom');
     if (projectsGrid && Array.isArray(data.projects)) {
       projectsGrid.innerHTML = data.projects.map(proj => `
-        <div role="listitem" class="project-item w-dyn-item">
+        <div role="listitem" class="project-item w-dyn-item" data-project-id="${escapeHtml(proj.id)}">
           <div class="project-image-base">
             <img alt="${escapeHtml(proj.title)}" src="${escapeHtml(proj.image)}" width="460" loading="lazy" class="project-image"/>
           </div>
@@ -469,22 +469,37 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
               ${proj.techStack ? `<div class="tech-stack-line"><strong>Technology:</strong> ${escapeHtml(proj.techStack)}</div>` : ''}
             </div>
-            ${(proj.liveUrl || proj.repoUrl) ? `
             <div class="project-links-row">
               ${proj.liveUrl ? `
               <a href="${escapeHtml(proj.liveUrl)}" target="_blank" rel="noopener noreferrer" class="project-link project-link-live">
-                <span>Live Website</span>
+                <span>Open Live Website</span>
                 <span class="link-arrow">&#8599;</span>
               </a>` : ''}
+              <button type="button" class="project-link project-detail-trigger" data-open-project="${escapeHtml(proj.id)}">
+                <span>Project Details</span>
+              </button>
               ${proj.repoUrl ? `
               <a href="${escapeHtml(proj.repoUrl)}" target="_blank" rel="noopener noreferrer" class="project-link">
-                <span>GitHub Repository</span>
+                <span>GitHub</span>
                 <span class="link-arrow">&#8599;</span>
               </a>` : ''}
-            </div>` : ''}
+            </div>
           </div>
         </div>
       `).join('');
+
+      projectsGrid.querySelectorAll('.project-item').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('a')) return;
+          const proj = data.projects.find(x => x.id === card.dataset.projectId);
+          if (proj) openProjectModal(proj);
+        });
+      });
+    }
+
+    const skillsWrap = document.getElementById('skills-showcase');
+    if (skillsWrap && Array.isArray(p.skills)) {
+      skillsWrap.innerHTML = p.skills.map(s => `<span class="skill-pill">${escapeHtml(s)}</span>`).join('');
     }
 
     const achGrid = document.getElementById('achievements-grid');
@@ -513,6 +528,139 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   hydratePortfolio();
+
+  // ============================================================
+  // 4B. PROJECT DETAILS POPUP MODAL (WITH GITHUB REPO FETCH)
+  // ============================================================
+  const modal = document.getElementById('project-modal');
+  const modalBackdrop = document.getElementById('modal-backdrop');
+  const modalCloseBtn = document.getElementById('modal-close-btn');
+
+  function closeProjectModal() {
+    if (!modal) return;
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeProjectModal);
+  if (modalBackdrop) modalBackdrop.addEventListener('click', closeProjectModal);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && modal.style.display !== 'none') {
+      closeProjectModal();
+    }
+  });
+
+  function renderLanguageBreakdown(langMap, fallbackList) {
+    const barEl = document.getElementById('modal-lang-bar');
+    const listEl = document.getElementById('modal-lang-list');
+    if (!barEl || !listEl) return;
+
+    const palette = ['#e63929', '#111111', '#55555d', '#8c8c96', '#b8b8c2'];
+    let entries = [];
+    if (langMap && Object.keys(langMap).length) {
+      const total = Object.values(langMap).reduce((a, b) => a + b, 0) || 1;
+      entries = Object.entries(langMap).map(([name, bytes]) => ({
+        name,
+        pct: Math.max(1, Math.round((bytes / total) * 100))
+      }));
+    } else if (Array.isArray(fallbackList) && fallbackList.length) {
+      const pct = Math.round(100 / fallbackList.length);
+      entries = fallbackList.map(name => ({ name, pct }));
+    }
+
+    if (!entries.length) {
+      barEl.innerHTML = '';
+      listEl.innerHTML = '<span>Details available in repository</span>';
+      return;
+    }
+
+    barEl.innerHTML = entries.map((e, i) =>
+      `<div class="modal-lang-seg" style="width:${e.pct}%; background-color:${palette[i % palette.length]};"></div>`
+    ).join('');
+
+    listEl.innerHTML = entries.map((e, i) => `
+      <span class="modal-lang-item">
+        <span class="modal-lang-dot" style="background-color:${palette[i % palette.length]};"></span>
+        <span>${escapeHtml(e.name)} ${e.pct}%</span>
+      </span>
+    `).join('');
+  }
+
+  async function openProjectModal(proj) {
+    if (!modal) return;
+    document.getElementById('modal-proj-img').src = proj.image || '';
+    document.getElementById('modal-proj-img').alt = proj.title || '';
+    document.getElementById('modal-proj-category').textContent = proj.category || '';
+    document.getElementById('modal-proj-title').textContent = proj.title || '';
+    document.getElementById('modal-proj-desc').textContent = proj.description || '';
+    document.getElementById('modal-focus-title').textContent = proj.focusTitle || 'Focus Areas:';
+    document.getElementById('modal-focus-tags').innerHTML = (proj.focusTags || [])
+      .map(t => `<span class="tech-tag">${escapeHtml(t)}</span>`)
+      .join('');
+
+    const techLine = document.getElementById('modal-tech-stack');
+    if (proj.techStack) {
+      techLine.innerHTML = `<strong>Technology:</strong> ${escapeHtml(proj.techStack)}`;
+      techLine.style.display = 'block';
+    } else {
+      techLine.style.display = 'none';
+    }
+
+    renderLanguageBreakdown(null, proj.languages || []);
+    const metaEl = document.getElementById('modal-repo-meta');
+    metaEl.innerHTML = '<span>Fetching GitHub repository metrics...</span>';
+
+    const actionsEl = document.getElementById('modal-actions');
+    actionsEl.innerHTML = `
+      ${proj.liveUrl ? `<a href="${escapeHtml(proj.liveUrl)}" target="_blank" rel="noopener noreferrer" class="project-link project-link-live"><span>Open Live Website</span><span class="link-arrow">&#8599;</span></a>` : ''}
+      ${proj.repoUrl ? `<a href="${escapeHtml(proj.repoUrl)}" target="_blank" rel="noopener noreferrer" class="project-link"><span>View on GitHub</span><span class="link-arrow">&#8599;</span></a>` : ''}
+    `;
+
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+
+    // Fetch live GitHub repository details & languages
+    const match = String(proj.repoUrl || '').match(/github\.com\/([^/]+)\/([^/#?]+)/i);
+    if (match) {
+      const owner = match[1];
+      const repo = match[2].replace(/\.git$/, '');
+      try {
+        const [repoRes, langRes] = await Promise.all([
+          fetch(`https://api.github.com/repos/${owner}/${repo}`),
+          fetch(`https://api.github.com/repos/${owner}/${repo}/languages`)
+        ]);
+        if (repoRes.ok) {
+          const rdata = await repoRes.json();
+          if (rdata.description && !proj.description) {
+            document.getElementById('modal-proj-desc').textContent = rdata.description;
+          }
+          if (rdata.homepage && !proj.liveUrl) {
+            actionsEl.innerHTML = `
+              <a href="${escapeHtml(rdata.homepage)}" target="_blank" rel="noopener noreferrer" class="project-link project-link-live"><span>Open Live Website</span><span class="link-arrow">&#8599;</span></a>
+              ${actionsEl.innerHTML}
+            `;
+          }
+          const updated = rdata.updated_at ? new Date(rdata.updated_at).toLocaleDateString() : 'N/A';
+          metaEl.innerHTML = `
+            <span>Primary: <strong>${escapeHtml(rdata.language || 'Web')}</strong></span>
+            <span>Stars: <strong>${rdata.stargazers_count || 0}</strong></span>
+            <span>Forks: <strong>${rdata.forks_count || 0}</strong></span>
+            <span>Updated: <strong>${escapeHtml(updated)}</strong></span>
+          `;
+        } else {
+          metaEl.innerHTML = `<span>Repository: <strong>${escapeHtml(owner)}/${escapeHtml(repo)}</strong> (Private or offline)</span>`;
+        }
+        if (langRes.ok) {
+          const ldata = await langRes.json();
+          if (Object.keys(ldata).length) renderLanguageBreakdown(ldata, proj.languages || []);
+        }
+      } catch {
+        metaEl.innerHTML = `<span>Repository: <strong>${escapeHtml(owner)}/${escapeHtml(repo)}</strong></span>`;
+      }
+    } else {
+      metaEl.innerHTML = '';
+    }
+  }
 
   // ============================================================
   // 5. MOBILE MENU TOGGLE
