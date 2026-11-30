@@ -2,13 +2,15 @@
   const TOKEN_KEY = 'portfolio_owner_token';
   const STATIC_AUTH_KEY = 'portfolio_static_auth';
   const STATIC_DATA_KEY = 'portfolio_static_data';
+  const STATIC_OTP_KEY = 'portfolio_static_otp';
   const GH_CONFIG_KEY = 'portfolio_github_sync';
   const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
 
   let backendMode = 'server'; // 'server' | 'github-pages'
   let portfolioData = null;
   let authConfig = { authMode: 'email_password' };
-  let activeStaticOtp = null;
+  let activeLoginMethod = 'email_password';
+  let otpTimerInterval = null;
 
   const loginView = document.getElementById('login-view');
   const dashboardView = document.getElementById('dashboard-view');
@@ -17,6 +19,7 @@
   const loginError = document.getElementById('login-error');
   const loginNotice = document.getElementById('login-notice');
   const toastBar = document.getElementById('toast-bar');
+  const envPill = document.getElementById('env-status-pill');
 
   // Optical Illusion Page Transition handler
   const illusionOverlay = document.getElementById('page-illusion-overlay');
@@ -195,7 +198,7 @@
         throw new Error('Phone number does not match the owner account.');
       }
       const code = String(Math.floor(100000 + Math.random() * 900000));
-      activeStaticOtp = { code, exp: Date.now() + 5 * 60 * 1000 };
+      sessionStorage.setItem(STATIC_OTP_KEY, JSON.stringify({ code, exp: Date.now() + 5 * 60 * 1000 }));
       if (a.smsWebhookUrl) {
         try {
           await fetch(a.smsWebhookUrl, {
@@ -210,21 +213,34 @@
 
     if (url === '/api/auth/login' && method === 'POST') {
       const a = await getStaticAuth();
-      const mode = a.authMode || 'email_password';
+      const requestedMethod = body.method || a.authMode || 'email_password';
+      const mode = a.authMode === 'both' ? 'both' : requestedMethod;
+
       const emailOk = String(body.email || '').trim().toLowerCase() === a.email.trim().toLowerCase();
       const norm = s => String(s || '').replace(/[\s\-()]/g, '').trim();
       const phoneOk = norm(body.phone) === norm(a.phone);
       const passHash = await sha256Hex(body.password || '');
       const passOk = passHash === a.passwordHash;
-      const otpOk = activeStaticOtp && Date.now() <= activeStaticOtp.exp && String(body.otp || '').trim() === activeStaticOtp.code;
 
-      let ok = false;
-      if (mode === 'email_password') ok = emailOk && passOk;
-      else if (mode === 'phone_otp') ok = phoneOk && otpOk;
-      else ok = (emailOk || phoneOk) && passOk && otpOk;
+      let otpRecord = null;
+      try {
+        otpRecord = JSON.parse(sessionStorage.getItem(STATIC_OTP_KEY) || 'null');
+      } catch {}
+      const otpOk = otpRecord && Date.now() <= otpRecord.exp && String(body.otp || '').trim() === otpRecord.code;
 
-      if (!ok) throw new Error('Invalid owner credentials or expired OTP.');
-      activeStaticOtp = null;
+      if (mode === 'email_password') {
+        if (!emailOk) throw new Error('Owner email does not match.');
+        if (!passOk) throw new Error('Incorrect password.');
+      } else if (mode === 'phone_otp') {
+        if (!phoneOk) throw new Error('Phone number does not match owner account.');
+        if (!otpOk) throw new Error('Invalid or expired OTP code. Click Send OTP first.');
+      } else {
+        if (!emailOk && !phoneOk) throw new Error('Owner email or phone does not match.');
+        if (!passOk) throw new Error('Incorrect password.');
+        if (!otpOk) throw new Error('Invalid or expired OTP code.');
+      }
+
+      sessionStorage.removeItem(STATIC_OTP_KEY);
       return { ok: true, token: 'static-owner-session' };
     }
 
@@ -416,11 +432,26 @@
   }
 
   function configureLoginFields(mode) {
+    activeLoginMethod = mode;
     const emailWrap = document.getElementById('field-email-wrap');
     const phoneWrap = document.getElementById('field-phone-wrap');
     const otpWrap = document.getElementById('field-otp-wrap');
     const passWrap = document.getElementById('field-password-wrap');
     const desc = document.getElementById('auth-mode-desc');
+    const methodTabs = document.getElementById('login-method-tabs');
+
+    if (authConfig.authMode === 'both') {
+      if (methodTabs) methodTabs.style.display = 'none';
+    } else if (backendMode === 'github-pages') {
+      if (methodTabs) methodTabs.style.display = 'grid';
+    } else {
+      // On local Node server, show method tabs only if OTP isn't locked out
+      if (methodTabs) methodTabs.style.display = authConfig.authMode === 'email_password' ? 'none' : 'grid';
+    }
+
+    document.querySelectorAll('.method-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.method === mode);
+    });
 
     if (mode === 'email_password') {
       emailWrap.style.display = 'flex';
@@ -443,21 +474,49 @@
     }
   }
 
+  function startOtpCountdown(seconds = 300) {
+    if (otpTimerInterval) clearInterval(otpTimerInterval);
+    const el = document.getElementById('otp-countdown');
+    if (!el) return;
+    let remaining = seconds;
+    const render = () => {
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      el.textContent = remaining > 0 ? `Expires in ${m}:${s}` : 'OTP Expired';
+    };
+    render();
+    otpTimerInterval = setInterval(() => {
+      remaining--;
+      render();
+      if (remaining <= 0) clearInterval(otpTimerInterval);
+    }, 1000);
+  }
+
   async function init() {
-    // Detect if Node backend is available; otherwise switch seamlessly to GitHub Pages Cloud Mode
     try {
       const probe = await fetch(`${API_BASE}/api/auth/config`, { cache: 'no-store' });
       const contentType = probe.headers.get('content-type') || '';
       if (probe.ok && contentType.includes('application/json')) {
         backendMode = 'server';
         authConfig = await probe.json();
+        if (envPill) {
+          envPill.textContent = 'LOCAL SERVER';
+          envPill.classList.add('is-live');
+        }
       } else {
         backendMode = 'github-pages';
         authConfig = await handleStaticApi('/api/auth/config');
+        if (envPill) envPill.textContent = 'GITHUB PAGES MODE';
       }
     } catch {
       backendMode = 'github-pages';
       authConfig = await handleStaticApi('/api/auth/config');
+      if (envPill) envPill.textContent = 'GITHUB PAGES MODE';
+    }
+
+    const resetRow = document.getElementById('reset-helper-row');
+    if (resetRow) {
+      resetRow.style.display = backendMode === 'github-pages' ? 'block' : 'none';
     }
 
     configureLoginFields(authConfig.authMode);
@@ -471,9 +530,44 @@
         localStorage.removeItem(TOKEN_KEY);
       }
     }
-    loginView.style.display = 'block';
+    loginView.style.display = 'flex';
     dashboardView.style.display = 'none';
     logoutBtn.style.display = 'none';
+  }
+
+  // Method tab switching
+  document.querySelectorAll('.method-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      loginError.style.display = 'none';
+      loginNotice.style.display = 'none';
+      configureLoginFields(tab.dataset.method);
+    });
+  });
+
+  // Password visibility toggle
+  const togglePassBtn = document.getElementById('toggle-pass-btn');
+  if (togglePassBtn) {
+    togglePassBtn.addEventListener('click', () => {
+      const inp = document.getElementById('login-password');
+      if (!inp) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      togglePassBtn.textContent = isPass ? 'Hide' : 'Show';
+    });
+  }
+
+  // Reset local GitHub Pages credentials helper
+  const resetCredBtn = document.getElementById('toggle-reset-btn');
+  if (resetCredBtn) {
+    resetCredBtn.addEventListener('click', async () => {
+      if (backendMode !== 'github-pages') return;
+      localStorage.removeItem(STATIC_AUTH_KEY);
+      sessionStorage.removeItem(STATIC_OTP_KEY);
+      await getStaticAuth();
+      loginError.style.display = 'none';
+      loginNotice.textContent = 'Reset complete. Use anunaybrini@gmail.com and default password Anunay@2026 (or Phone OTP with +918714422410).';
+      loginNotice.style.display = 'block';
+    });
   }
 
   document.getElementById('send-otp-btn').addEventListener('click', async () => {
@@ -485,8 +579,9 @@
         method: 'POST',
         body: JSON.stringify({ phone })
       });
+      startOtpCountdown(300);
       if (res.localPreviewOtp) {
-        loginNotice.textContent = `OTP sent. Verification code: ${res.localPreviewOtp}`;
+        loginNotice.textContent = `OTP generated: ${res.localPreviewOtp} (valid for 5 minutes)`;
       } else {
         loginNotice.textContent = res.message || 'OTP sent to your phone.';
       }
@@ -501,6 +596,7 @@
     e.preventDefault();
     loginError.style.display = 'none';
     const payload = {
+      method: activeLoginMethod,
       email: document.getElementById('login-email').value.trim(),
       phone: document.getElementById('login-phone').value.trim(),
       otp: document.getElementById('login-otp').value.trim(),
@@ -545,8 +641,21 @@
     await loadAllData();
   }
 
+  function updateSummaryStats() {
+    if (!portfolioData) return;
+    const pCount = document.getElementById('stat-projects-count');
+    const jCount = document.getElementById('stat-journey-count');
+    const aCount = document.getElementById('stat-achievements-count');
+    const sCount = document.getElementById('stat-skills-count');
+    if (pCount) pCount.textContent = (portfolioData.projects || []).length;
+    if (jCount) jCount.textContent = (portfolioData.journey || []).length;
+    if (aCount) aCount.textContent = (portfolioData.achievements || []).length;
+    if (sCount) sCount.textContent = ((portfolioData.profile && portfolioData.profile.skills) || []).length;
+  }
+
   async function loadAllData() {
     portfolioData = await api('/api/portfolio');
+    updateSummaryStats();
     renderProjects();
     renderJourney();
     renderAchievements();
@@ -657,10 +766,13 @@
       row.dataset.projId = p.id;
       const linksMeta = [p.liveUrl ? 'Live URL' : '', p.repoUrl ? 'GitHub' : ''].filter(Boolean).join(' + ');
       row.innerHTML = `
-        <div class="item-row-info">
-          <div class="item-row-meta"><span class="drag-handle">DRAG</span>${escapeHtml(p.category)}${linksMeta ? ' | ' + escapeHtml(linksMeta) : ''}</div>
-          <h4>${escapeHtml(p.title)}</h4>
-          <p class="item-row-desc">${escapeHtml(p.description)}</p>
+        <div class="item-row-left">
+          ${p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="item-thumb"/>` : ''}
+          <div class="item-row-info">
+            <div class="item-row-meta"><span class="drag-handle">DRAG</span>${escapeHtml(p.category)}${linksMeta ? ' | ' + escapeHtml(linksMeta) : ''}</div>
+            <h4>${escapeHtml(p.title)}</h4>
+            <p class="item-row-desc">${escapeHtml(p.description)}</p>
+          </div>
         </div>
         <div class="item-row-actions">
           <button type="button" class="btn-sm" data-edit-proj="${p.id}">Edit</button>
@@ -939,6 +1051,9 @@
     document.getElementById('prof-role2').value = p.roleLine2 || '';
     document.getElementById('prof-city').value = p.locationCity || '';
     document.getElementById('prof-country').value = p.locationCountry || '';
+    if (document.getElementById('prof-skills')) {
+      document.getElementById('prof-skills').value = (p.skills || []).join(', ');
+    }
     document.getElementById('prof-hero-image').value = p.heroImage || '';
     document.getElementById('prof-about-headline').value = p.aboutHeadline || '';
     document.getElementById('prof-about-sub').value = p.aboutSubheadline || '';
@@ -967,6 +1082,9 @@
       degreePeriod: document.getElementById('prof-period').value.trim(),
       graduationYear: document.getElementById('prof-grad').value.trim()
     };
+    if (document.getElementById('prof-skills')) {
+      payload.skills = document.getElementById('prof-skills').value.split(',').map(s => s.trim()).filter(Boolean);
+    }
     await api('/api/portfolio/profile', { method: 'PUT', body: JSON.stringify(payload) });
     if (backendMode === 'server') showToast('Profile details saved.');
     await loadAllData();

@@ -335,17 +335,25 @@ const server = http.createServer(async (req, res) => {
       }
 
       let authorized = false;
+      let errMsg = 'Invalid owner credentials.';
       if (mode === 'email_password') {
-        authorized = emailMatch && passwordOk;
+        if (!emailMatch) errMsg = 'Owner email does not match.';
+        else if (!passwordOk) errMsg = 'Incorrect password.';
+        else authorized = true;
       } else if (mode === 'phone_otp') {
-        authorized = phoneMatch && checkOtp(body.otp);
+        if (!phoneMatch) errMsg = 'Phone number does not match owner account.';
+        else if (!checkOtp(body.otp)) errMsg = 'Invalid or expired OTP code.';
+        else authorized = true;
       } else if (mode === 'both') {
         const identifierOk = emailMatch || phoneMatch;
-        authorized = identifierOk && passwordOk && checkOtp(body.otp);
+        if (!identifierOk) errMsg = 'Owner email or phone does not match.';
+        else if (!passwordOk) errMsg = 'Incorrect password.';
+        else if (!checkOtp(body.otp)) errMsg = 'Invalid or expired OTP code.';
+        else authorized = true;
       }
 
       if (!authorized) {
-        return sendJson(res, 401, { error: 'Invalid owner credentials or expired OTP.' });
+        return sendJson(res, 401, { error: errMsg });
       }
 
       const token = createToken({ role: 'owner', email: auth.email }, auth.tokenSecret);
