@@ -1,8 +1,9 @@
 /* Admin Studio CMS — Upgraded Red, Black & White UI */
-.admin-body {
+body.admin-body {
   background-color: #f4f5f7;
   color: #111111;
   min-height: 100vh;
+  padding-top: 0 !important;
 }
 
 .admin-topbar {

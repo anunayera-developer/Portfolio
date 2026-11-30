@@ -48,47 +48,25 @@
   </header>
 
   <main class="admin-main">
-    <!-- Owner Login Gate -->
+    <!-- Owner Login Gate (Classic Email + Password, No OTP, No Credential Preview) -->
     <section id="login-view" class="login-shell">
       <div class="login-card">
         <div class="login-header">
           <span class="admin-eyebrow">OWNER ACCESS ONLY</span>
           <h1>Portfolio Studio</h1>
-          <p id="auth-mode-desc">Sign in to manage projects, roles, achievements, and your live CV.</p>
-        </div>
-
-        <!-- Login Method Switcher (Email+Password vs Phone OTP) -->
-        <div id="login-method-tabs" class="login-method-tabs">
-          <button type="button" class="method-tab active" data-method="email_password">Email &amp; Password</button>
-          <button type="button" class="method-tab" data-method="phone_otp">Phone OTP</button>
+          <p id="auth-mode-desc">Enter your owner email and password to continue.</p>
         </div>
 
         <form id="login-form" class="admin-form">
-          <div id="field-email-wrap" class="form-group">
-            <label for="login-email">Owner Email</label>
-            <input type="email" id="login-email" autocomplete="email" placeholder="anunaybrini@gmail.com"/>
+          <div class="form-group">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" autocomplete="email" required placeholder="Enter your email"/>
           </div>
 
-          <div id="field-phone-wrap" class="form-group" style="display:none;">
-            <label for="login-phone">Owner Phone Number</label>
-            <div class="input-with-btn">
-              <input type="tel" id="login-phone" autocomplete="tel" placeholder="+91 8714422410"/>
-              <button type="button" id="send-otp-btn" class="admin-btn-dark">Send OTP</button>
-            </div>
-          </div>
-
-          <div id="field-otp-wrap" class="form-group" style="display:none;">
-            <div class="label-row">
-              <label for="login-otp">6-Digit OTP</label>
-              <span id="otp-countdown" class="otp-countdown"></span>
-            </div>
-            <input type="text" id="login-otp" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP"/>
-          </div>
-
-          <div id="field-password-wrap" class="form-group">
+          <div class="form-group">
             <label for="login-password">Password</label>
             <div class="input-with-btn">
-              <input type="password" id="login-password" autocomplete="current-password" placeholder="Enter your password"/>
+              <input type="password" id="login-password" autocomplete="current-password" required placeholder="Enter your password"/>
               <button type="button" id="toggle-pass-btn" class="admin-btn-outline">Show</button>
             </div>
           </div>
@@ -96,7 +74,7 @@
           <div id="login-notice" class="admin-notice" style="display:none;"></div>
           <div id="login-error" class="admin-error" style="display:none;"></div>
 
-          <button type="submit" class="admin-btn-red admin-btn-full">Sign In to Studio</button>
+          <button type="submit" class="admin-btn-red admin-btn-full">Sign In</button>
 
           <div class="login-helper-row" id="reset-helper-row">
             <button type="button" id="toggle-reset-btn" class="text-link-btn">Reset local GitHub Pages credentials</button>
@@ -425,34 +403,16 @@
           <!-- TAB: LOGIN & SECURITY SETTINGS -->
           <div id="tab-security" class="tab-panel">
             <div class="panel-card">
-              <h2>Owner Login &amp; Authentication Settings</h2>
-              <p class="panel-sub">Configure how only you can log into this management studio.</p>
+              <h2>Owner Login &amp; Security Settings</h2>
+              <p class="panel-sub">Update your classic Email + Password login and GitHub Pages auto-publish token.</p>
               <form id="security-form" class="admin-form">
                 <div class="form-group">
-                  <label for="sec-mode">Login Authentication Mode</label>
-                  <select id="sec-mode">
-                    <option value="email_password">Email + Password</option>
-                    <option value="phone_otp">Phone Number + OTP</option>
-                    <option value="both">Both (Email/Phone + Password + OTP)</option>
-                  </select>
-                </div>
-                <div class="form-row-2">
-                  <div class="form-group">
-                    <label for="sec-email">Owner Email</label>
-                    <input type="email" id="sec-email" required/>
-                  </div>
-                  <div class="form-group">
-                    <label for="sec-phone">Owner Phone Number (with country code)</label>
-                    <input type="tel" id="sec-phone" placeholder="+91 8714422410"/>
-                  </div>
+                  <label for="sec-email">Owner Email</label>
+                  <input type="email" id="sec-email" required/>
                 </div>
                 <div class="form-group">
                   <label for="sec-password">New Password (leave blank to keep current password)</label>
                   <input type="password" id="sec-password" minlength="6" placeholder="Minimum 6 characters"/>
-                </div>
-                <div class="form-group">
-                  <label for="sec-webhook">Optional SMS/OTP Webhook URL (for external SMS gateway)</label>
-                  <input type="url" id="sec-webhook" placeholder="https://your-sms-gateway.example/send"/>
                 </div>
                 <div class="form-group">
                   <label for="sec-gh-token">GitHub Personal Access Token (for live GitHub Pages publishing)</label>

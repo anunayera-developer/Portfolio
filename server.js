@@ -261,99 +261,20 @@ const server = http.createServer(async (req, res) => {
 
     // ---- Auth API ----
     if (pathname === '/api/auth/config' && method === 'GET') {
-      const auth = loadAuth();
-      return sendJson(res, 200, {
-        authMode: auth.authMode,
-        emailHint: maskEmail(auth.email),
-        phoneHint: maskPhone(auth.phone)
-      });
-    }
-
-    if (pathname === '/api/auth/send-otp' && method === 'POST') {
-      const body = await readBody(req);
-      const auth = loadAuth();
-      if (auth.authMode === 'email_password') {
-        return sendJson(res, 400, { error: 'OTP login is disabled in current auth mode.' });
-      }
-      const reqPhone = normalizePhone(body.phone);
-      const ownerPhone = normalizePhone(auth.phone);
-      if (!reqPhone || reqPhone !== ownerPhone) {
-        return sendJson(res, 403, { error: 'Phone number does not match the owner account.' });
-      }
-
-      const otp = String(crypto.randomInt(100000, 999999));
-      const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
-      activeOtps.set(ownerPhone, {
-        hash: otpHash,
-        expiresAt: Date.now() + 5 * 60 * 1000
-      });
-
-      console.log(`\n========================================`);
-      console.log(`[PORTFOLIO OWNER OTP] Phone: ${auth.phone}`);
-      console.log(`[PORTFOLIO OWNER OTP] Code : ${otp} (valid 5 min)`);
-      console.log(`========================================\n`);
-
-      // Optional external SMS webhook dispatch
-      if (auth.smsWebhookUrl) {
-        try {
-          await fetch(auth.smsWebhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phone: auth.phone, otp })
-          });
-        } catch (err) {
-          console.error('[PORTFOLIO AUTH] Webhook error:', err.message);
-        }
-      }
-
-      const host = (req.headers.host || '').split(':')[0];
-      const isLocal = host === 'localhost' || host === '127.0.0.1';
-      return sendJson(res, 200, {
-        ok: true,
-        message: 'OTP generated. Check your server console / SMS.',
-        ...(isLocal && !auth.smsWebhookUrl ? { localPreviewOtp: otp } : {})
-      });
+      return sendJson(res, 200, { authMode: 'email_password' });
     }
 
     if (pathname === '/api/auth/login' && method === 'POST') {
       const body = await readBody(req);
       const auth = loadAuth();
-      const mode = auth.authMode || 'email_password';
-
       const emailMatch = String(body.email || '').trim().toLowerCase() === auth.email.trim().toLowerCase();
-      const phoneMatch = normalizePhone(body.phone) === normalizePhone(auth.phone);
       const passwordOk = verifyPassword(body.password, auth.passwordSalt, auth.passwordHash);
 
-      function checkOtp(otpInput) {
-        const ownerPhone = normalizePhone(auth.phone);
-        const record = activeOtps.get(ownerPhone);
-        if (!record || Date.now() > record.expiresAt) return false;
-        const inputHash = crypto.createHash('sha256').update(String(otpInput || '').trim()).digest('hex');
-        const ok = crypto.timingSafeEqual(Buffer.from(inputHash, 'hex'), Buffer.from(record.hash, 'hex'));
-        if (ok) activeOtps.delete(ownerPhone);
-        return ok;
+      if (!emailMatch) {
+        return sendJson(res, 401, { error: 'Owner email does not match.' });
       }
-
-      let authorized = false;
-      let errMsg = 'Invalid owner credentials.';
-      if (mode === 'email_password') {
-        if (!emailMatch) errMsg = 'Owner email does not match.';
-        else if (!passwordOk) errMsg = 'Incorrect password.';
-        else authorized = true;
-      } else if (mode === 'phone_otp') {
-        if (!phoneMatch) errMsg = 'Phone number does not match owner account.';
-        else if (!checkOtp(body.otp)) errMsg = 'Invalid or expired OTP code.';
-        else authorized = true;
-      } else if (mode === 'both') {
-        const identifierOk = emailMatch || phoneMatch;
-        if (!identifierOk) errMsg = 'Owner email or phone does not match.';
-        else if (!passwordOk) errMsg = 'Incorrect password.';
-        else if (!checkOtp(body.otp)) errMsg = 'Invalid or expired OTP code.';
-        else authorized = true;
-      }
-
-      if (!authorized) {
-        return sendJson(res, 401, { error: errMsg });
+      if (!passwordOk) {
+        return sendJson(res, 401, { error: 'Incorrect password.' });
       }
 
       const token = createToken({ role: 'owner', email: auth.email }, auth.tokenSecret);
