@@ -3,105 +3,47 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
+require('dotenv').config();
+
+const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
 const ROOT_DIR = __dirname;
 const DATA_DIR = path.join(ROOT_DIR, 'data');
 const UPLOAD_DIR = path.join(ROOT_DIR, 'images', 'uploads');
 const PORTFOLIO_FILE = path.join(DATA_DIR, 'portfolio.json');
-const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
-const MESSAGES_FILE = path.join(DATA_DIR, 'messages.json');
+const TOKEN_SECRET = process.env.TOKEN_SECRET || crypto.createHash('sha256').update(ROOT_DIR).digest('hex');
 
-// Ensure directories exist
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-// In-memory OTP store (keyed by normalized phone)
-const activeOtps = new Map();
-
-// Helper: hash password with scrypt
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return { salt, hash };
-}
-
-function verifyPassword(password, salt, expectedHash) {
-  if (!password || !salt || !expectedHash) return false;
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expectedHash, 'hex'));
-}
-
-function normalizePhone(phone) {
-  return String(phone || '').replace(/[\s\-()]/g, '').trim();
-}
-
-// Initialize auth.json with owner-only defaults if missing
-function loadAuth() {
-  if (!fs.existsSync(AUTH_FILE)) {
-    const { salt, hash } = hashPassword('Anunay@2026');
-    const initialAuth = {
-      email: 'anunay@portfolio.local',
-      phone: '+919999999999',
-      passwordSalt: salt,
-      passwordHash: hash,
-      authMode: 'email_password', // 'email_password' | 'phone_otp' | 'both'
-      tokenSecret: crypto.randomBytes(32).toString('hex'),
-      smsWebhookUrl: ''
-    };
-    fs.writeFileSync(AUTH_FILE, JSON.stringify(initialAuth, null, 2), 'utf8');
-    console.log('[PORTFOLIO AUTH] Initialized owner credentials in data/auth.json');
-    console.log('[PORTFOLIO AUTH] Default Email: anunay@portfolio.local | Default Password: Change in Admin -> Security Settings (initial: Anunay@2026)');
-  }
-  return JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8'));
-}
-
-function saveAuth(authData) {
-  fs.writeFileSync(AUTH_FILE, JSON.stringify(authData, null, 2), 'utf8');
-}
-
-function loadPortfolio() {
-  return JSON.parse(fs.readFileSync(PORTFOLIO_FILE, 'utf8'));
-}
-
-function savePortfolio(data) {
-  fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(data, null, 2), 'utf8');
-  // Auto-regenerate CV.pdf whenever portfolio projects, roles, achievements, or profile change
-  const cvScript = path.join(ROOT_DIR, 'scripts', 'generate_cv.py');
-  if (fs.existsSync(cvScript)) {
-    execFile('python', [cvScript], { cwd: ROOT_DIR }, (err) => {
-      if (err) console.error('[CV AUTO-UPDATE ERROR]', err.message);
-      else console.log('[CV AUTO-UPDATE] Regenerated CV.pdf');
-    });
+async function syncJsonAndCv() {
+  const data = await db.getPortfolioFromDb();
+  if (data) {
+    fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(data, null, 2), 'utf8');
+    const cvScript = path.join(ROOT_DIR, 'scripts', 'generate_cv.py');
+    if (fs.existsSync(cvScript)) {
+      execFile('python', [cvScript], { cwd: ROOT_DIR }, (err) => {
+        if (err) console.error('[CV AUTO-UPDATE ERROR]', err.message);
+        else console.log('[CV AUTO-UPDATE] Regenerated CV.pdf from MySQL');
+      });
+    }
   }
 }
 
-function loadMessages() {
-  if (!fs.existsSync(MESSAGES_FILE)) return [];
-  try {
-    return JSON.parse(fs.readFileSync(MESSAGES_FILE, 'utf8'));
-  } catch {
-    return [];
-  }
-}
-
-function saveMessages(msgs) {
-  fs.writeFileSync(MESSAGES_FILE, JSON.stringify(msgs, null, 2), 'utf8');
-}
-
-// Token signing & verification (HMAC-SHA256)
-function createToken(payload, secret) {
+function createToken(payload) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const body = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + 24 * 60 * 60 * 1000 })).toString('base64url');
-  const sig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(`${header}.${body}`).digest('base64url');
   return `${header}.${body}.${sig}`;
 }
 
-function verifyToken(token, secret) {
+function verifyToken(token) {
   if (!token) return null;
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   const [header, body, sig] = parts;
-  const expectedSig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+  const expectedSig = crypto.createHmac('sha256', TOKEN_SECRET).update(`${header}.${body}`).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
@@ -117,13 +59,12 @@ function verifyToken(token, secret) {
 function requireAuth(req, res) {
   const authHeader = req.headers['authorization'] || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const auth = loadAuth();
-  const payload = verifyToken(token, auth.tokenSecret);
-  if (!payload || payload.role !== 'owner') {
+  const payload = verifyToken(token);
+  if (!payload || payload.role !== 'owner' || !payload.userId) {
     sendJson(res, 401, { error: 'Unauthorized. Owner login required.' });
     return null;
   }
-  return { payload, auth };
+  return payload;
 }
 
 function sendJson(res, statusCode, data) {
@@ -164,23 +105,12 @@ function readBody(req, maxBytes = 10 * 1024 * 1024) {
   });
 }
 
-function maskEmail(email) {
-  const [user, domain] = String(email || '').split('@');
-  if (!domain) return '***';
-  return `${user.slice(0, 2)}***@${domain}`;
-}
-
-function maskPhone(phone) {
-  const p = String(phone || '');
-  if (p.length <= 4) return '****';
-  return `${p.slice(0, 3)}****${p.slice(-3)}`;
-}
-
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.pdf': 'application/pdf',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -191,12 +121,13 @@ const MIME_TYPES = {
 };
 
 function serveStatic(req, res, pathname) {
-  // Never expose data/auth.json or server.js over static HTTP
   const cleanPath = decodeURIComponent(pathname).split('?')[0];
   if (
     cleanPath.includes('auth.json') ||
     cleanPath.includes('messages.json') ||
+    cleanPath.includes('.env') ||
     cleanPath === '/server.js' ||
+    cleanPath === '/db.js' ||
     cleanPath.includes('..')
   ) {
     res.writeHead(403);
@@ -239,298 +170,219 @@ const server = http.createServer(async (req, res) => {
   const method = req.method.toUpperCase();
 
   try {
-    // ---- Public Portfolio API ----
+    // ---- Health Check ----
+    if (pathname === '/api/health' && method === 'GET') {
+      return sendJson(res, 200, {
+        ok: true,
+        database: 'mysql',
+        host: db.DB_HOST,
+        databaseName: db.DB_NAME
+      });
+    }
+
+    // ---- Public Portfolio API (MySQL) ----
     if (pathname === '/api/portfolio' && method === 'GET') {
-      return sendJson(res, 200, loadPortfolio());
+      const data = await db.getPortfolioFromDb();
+      return sendJson(res, 200, data);
     }
 
     if (pathname === '/api/contact' && method === 'POST') {
       const body = await readBody(req);
-      const msgs = loadMessages();
-      msgs.unshift({
-        id: `msg-${Date.now()}`,
-        name: String(body.name || '').slice(0, 120),
-        email: String(body.email || '').slice(0, 160),
-        subject: String(body.subject || '').slice(0, 200),
-        message: String(body.message || '').slice(0, 5000),
-        createdAt: new Date().toISOString()
-      });
-      saveMessages(msgs);
+      await db.createMessageInDb(body);
       return sendJson(res, 200, { ok: true });
     }
 
-    // ---- Auth API ----
+    // ---- Auth API (MySQL users table) ----
     if (pathname === '/api/auth/config' && method === 'GET') {
-      return sendJson(res, 200, { authMode: 'email_password' });
+      return sendJson(res, 200, { authMode: 'email_password', database: 'mysql' });
     }
 
     if (pathname === '/api/auth/login' && method === 'POST') {
       const body = await readBody(req);
-      const auth = loadAuth();
-      const emailMatch = String(body.email || '').trim().toLowerCase() === auth.email.trim().toLowerCase();
-      const passwordOk = verifyPassword(body.password, auth.passwordSalt, auth.passwordHash);
-
-      if (!emailMatch) {
+      const user = await db.getUserByEmail(String(body.email || '').trim());
+      if (!user) {
         return sendJson(res, 401, { error: 'Owner email does not match.' });
       }
+      const passwordOk = db.verifyPassword(body.password, user.password_salt, user.password_hash);
       if (!passwordOk) {
         return sendJson(res, 401, { error: 'Incorrect password.' });
       }
-
-      const token = createToken({ role: 'owner', email: auth.email }, auth.tokenSecret);
+      const token = createToken({ role: user.role, userId: user.id, email: user.email });
       return sendJson(res, 200, { ok: true, token });
     }
 
     if (pathname === '/api/auth/me' && method === 'GET') {
       const session = requireAuth(req, res);
       if (!session) return;
-      const { auth } = session;
-      return sendJson(res, 200, {
-        ok: true,
-        email: auth.email,
-        phone: auth.phone,
-        authMode: auth.authMode,
-        smsWebhookUrl: auth.smsWebhookUrl || ''
-      });
+      const user = await db.getOwnerUser();
+      return sendJson(res, 200, { ok: true, email: user.email, userId: user.id });
     }
 
     if (pathname === '/api/auth/settings' && method === 'POST') {
       const session = requireAuth(req, res);
       if (!session) return;
       const body = await readBody(req);
-      const { auth } = session;
-
-      if (body.email && String(body.email).includes('@')) {
-        auth.email = String(body.email).trim();
-      }
-      if (body.phone !== undefined) {
-        auth.phone = String(body.phone).trim();
-      }
-      if (['email_password', 'phone_otp', 'both'].includes(body.authMode)) {
-        auth.authMode = body.authMode;
-      }
-      if (body.smsWebhookUrl !== undefined) {
-        auth.smsWebhookUrl = String(body.smsWebhookUrl).trim();
-      }
-      if (body.newPassword && String(body.newPassword).length >= 6) {
-        const { salt, hash } = hashPassword(String(body.newPassword));
-        auth.passwordSalt = salt;
-        auth.passwordHash = hash;
-      }
-
-      saveAuth(auth);
-      return sendJson(res, 200, {
-        ok: true,
-        email: auth.email,
-        phone: auth.phone,
-        authMode: auth.authMode,
-        smsWebhookUrl: auth.smsWebhookUrl || ''
-      });
+      const user = await db.getOwnerUser();
+      const nextEmail = (body.email && String(body.email).includes('@'))
+        ? String(body.email).trim()
+        : user.email;
+      await db.updateOwnerCredentials(user.id, nextEmail, body.newPassword);
+      return sendJson(res, 200, { ok: true, email: nextEmail });
     }
 
-    // ---- Protected Portfolio Management API ----
+    // ---- Protected Portfolio CRUD API (MySQL) ----
     if (pathname === '/api/messages' && method === 'GET') {
-      if (!requireAuth(req, res)) return;
-      return sendJson(res, 200, loadMessages());
+      const session = requireAuth(req, res);
+      if (!session) return;
+      const msgs = await db.getMessagesFromDb(session.userId);
+      return sendJson(res, 200, msgs);
     }
 
     if (pathname.startsWith('/api/messages/') && method === 'DELETE') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
-      const msgs = loadMessages().filter(m => m.id !== id);
-      saveMessages(msgs);
+      await db.deleteMessageInDb(session.userId, id);
       return sendJson(res, 200, { ok: true });
     }
 
     if (pathname === '/api/portfolio/profile' && method === 'PUT') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const body = await readBody(req);
-      const data = loadPortfolio();
-      data.profile = { ...data.profile, ...body };
-      savePortfolio(data);
-      return sendJson(res, 200, { ok: true, profile: data.profile });
+      const profile = await db.updateProfileInDb(session.userId, body);
+      await syncJsonAndCv();
+      return sendJson(res, 200, { ok: true, profile });
     }
 
-    // Projects CRUD
     if (pathname === '/api/projects' && method === 'POST') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const body = await readBody(req);
-      const data = loadPortfolio();
-      const newProj = {
-        id: `proj-${Date.now()}`,
-        category: body.category || 'Web Development',
-        title: body.title || 'Untitled Project',
-        description: body.description || '',
-        image: body.image || 'images/project_gym.jpg',
-        focusTitle: body.focusTitle || 'Focus Areas:',
-        focusTags: Array.isArray(body.focusTags) ? body.focusTags : [],
-        techStack: body.techStack || '',
-        repoUrl: body.repoUrl || '',
-        liveUrl: body.liveUrl || ''
-      };
-      data.projects.unshift(newProj);
-      savePortfolio(data);
-      return sendJson(res, 201, { ok: true, project: newProj });
+      const project = await db.createProjectInDb(session.userId, body);
+      await syncJsonAndCv();
+      return sendJson(res, 201, { ok: true, project });
     }
 
     if (pathname === '/api/projects/reorder' && method === 'PUT') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const body = await readBody(req);
-      const ids = Array.isArray(body.ids) ? body.ids : [];
-      const data = loadPortfolio();
-      const byId = new Map(data.projects.map(p => [p.id, p]));
-      const reordered = [];
-      ids.forEach(id => {
-        if (byId.has(id)) {
-          reordered.push(byId.get(id));
-          byId.delete(id);
-        }
-      });
-      byId.forEach(p => reordered.push(p));
-      data.projects = reordered;
-      savePortfolio(data);
-      return sendJson(res, 200, { ok: true, projects: data.projects });
+      await db.reorderProjectsInDb(session.userId, Array.isArray(body.ids) ? body.ids : []);
+      await syncJsonAndCv();
+      return sendJson(res, 200, { ok: true });
     }
 
     if (pathname.startsWith('/api/projects/') && method === 'PUT') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
       const body = await readBody(req);
-      const data = loadPortfolio();
-      const idx = data.projects.findIndex(p => p.id === id);
-      if (idx === -1) return sendJson(res, 404, { error: 'Project not found' });
-      data.projects[idx] = { ...data.projects[idx], ...body, id };
-      savePortfolio(data);
-      return sendJson(res, 200, { ok: true, project: data.projects[idx] });
+      const project = await db.updateProjectInDb(session.userId, id, body);
+      if (!project) return sendJson(res, 404, { error: 'Project not found' });
+      await syncJsonAndCv();
+      return sendJson(res, 200, { ok: true, project });
     }
 
     if (pathname.startsWith('/api/projects/') && method === 'DELETE') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
-      const data = loadPortfolio();
-      data.projects = data.projects.filter(p => p.id !== id);
-      savePortfolio(data);
+      await db.deleteProjectInDb(session.userId, id);
+      await syncJsonAndCv();
       return sendJson(res, 200, { ok: true });
     }
 
-    // Journey / Roles CRUD
     if (pathname === '/api/journey' && method === 'POST') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const body = await readBody(req);
-      const data = loadPortfolio();
-      const newItem = {
-        id: `role-${Date.now()}`,
-        number: body.number || String(data.journey.length + 1).padStart(2, '0'),
-        title: body.title || '',
-        description: body.description || '',
-        company: body.company || '',
-        period: body.period || ''
-      };
-      data.journey.unshift(newItem);
-      savePortfolio(data);
-      return sendJson(res, 201, { ok: true, item: newItem });
+      const item = await db.createJourneyInDb(session.userId, body);
+      await syncJsonAndCv();
+      return sendJson(res, 201, { ok: true, item });
     }
 
     if (pathname.startsWith('/api/journey/') && method === 'PUT') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
       const body = await readBody(req);
-      const data = loadPortfolio();
-      const idx = data.journey.findIndex(j => j.id === id);
-      if (idx === -1) return sendJson(res, 404, { error: 'Role/Journey item not found' });
-      data.journey[idx] = { ...data.journey[idx], ...body, id };
-      savePortfolio(data);
-      return sendJson(res, 200, { ok: true, item: data.journey[idx] });
+      const item = await db.updateJourneyInDb(session.userId, id, body);
+      if (!item) return sendJson(res, 404, { error: 'Role/Journey item not found' });
+      await syncJsonAndCv();
+      return sendJson(res, 200, { ok: true, item });
     }
 
     if (pathname.startsWith('/api/journey/') && method === 'DELETE') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
-      const data = loadPortfolio();
-      data.journey = data.journey.filter(j => j.id !== id);
-      savePortfolio(data);
+      await db.deleteJourneyInDb(session.userId, id);
+      await syncJsonAndCv();
       return sendJson(res, 200, { ok: true });
     }
 
-    // Achievements CRUD
     if (pathname === '/api/achievements' && method === 'POST') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const body = await readBody(req);
-      const data = loadPortfolio();
-      if (!Array.isArray(data.achievements)) data.achievements = [];
-      const newAch = {
-        id: `ach-${Date.now()}`,
-        title: body.title || '',
-        issuer: body.issuer || '',
-        year: body.year || '',
-        description: body.description || ''
-      };
-      data.achievements.unshift(newAch);
-      savePortfolio(data);
-      return sendJson(res, 201, { ok: true, achievement: newAch });
+      const achievement = await db.createAchievementInDb(session.userId, body);
+      await syncJsonAndCv();
+      return sendJson(res, 201, { ok: true, achievement });
     }
 
     if (pathname.startsWith('/api/achievements/') && method === 'PUT') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
       const body = await readBody(req);
-      const data = loadPortfolio();
-      const idx = (data.achievements || []).findIndex(a => a.id === id);
-      if (idx === -1) return sendJson(res, 404, { error: 'Achievement not found' });
-      data.achievements[idx] = { ...data.achievements[idx], ...body, id };
-      savePortfolio(data);
-      return sendJson(res, 200, { ok: true, achievement: data.achievements[idx] });
+      const achievement = await db.updateAchievementInDb(session.userId, id, body);
+      if (!achievement) return sendJson(res, 404, { error: 'Achievement not found' });
+      await syncJsonAndCv();
+      return sendJson(res, 200, { ok: true, achievement });
     }
 
     if (pathname.startsWith('/api/achievements/') && method === 'DELETE') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
-      const data = loadPortfolio();
-      data.achievements = (data.achievements || []).filter(a => a.id !== id);
-      savePortfolio(data);
+      await db.deleteAchievementInDb(session.userId, id);
+      await syncJsonAndCv();
       return sendJson(res, 200, { ok: true });
     }
 
-    // Technical Interests CRUD
     if (pathname === '/api/interests' && method === 'POST') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const body = await readBody(req);
-      const data = loadPortfolio();
-      if (!Array.isArray(data.interests)) data.interests = [];
-      const newInt = {
-        id: `int-${Date.now()}`,
-        title: body.title || '',
-        description: body.description || ''
-      };
-      data.interests.push(newInt);
-      savePortfolio(data);
-      return sendJson(res, 201, { ok: true, interest: newInt });
+      const interest = await db.createInterestInDb(session.userId, body);
+      await syncJsonAndCv();
+      return sendJson(res, 201, { ok: true, interest });
     }
 
     if (pathname.startsWith('/api/interests/') && method === 'PUT') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
       const body = await readBody(req);
-      const data = loadPortfolio();
-      const idx = (data.interests || []).findIndex(i => i.id === id);
-      if (idx === -1) return sendJson(res, 404, { error: 'Interest not found' });
-      data.interests[idx] = { ...data.interests[idx], ...body, id };
-      savePortfolio(data);
-      return sendJson(res, 200, { ok: true, interest: data.interests[idx] });
+      const interest = await db.updateInterestInDb(session.userId, id, body);
+      if (!interest) return sendJson(res, 404, { error: 'Interest not found' });
+      await syncJsonAndCv();
+      return sendJson(res, 200, { ok: true, interest });
     }
 
     if (pathname.startsWith('/api/interests/') && method === 'DELETE') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const id = pathname.split('/').pop();
-      const data = loadPortfolio();
-      data.interests = (data.interests || []).filter(i => i.id !== id);
-      savePortfolio(data);
+      await db.deleteInterestInDb(session.userId, id);
+      await syncJsonAndCv();
       return sendJson(res, 200, { ok: true });
     }
 
-    // Image Upload (Base64)
     if (pathname === '/api/upload' && method === 'POST') {
-      if (!requireAuth(req, res)) return;
+      const session = requireAuth(req, res);
+      if (!session) return;
       const body = await readBody(req, 8 * 1024 * 1024);
       const match = String(body.dataUrl || '').match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i);
       if (!match) return sendJson(res, 400, { error: 'Invalid image format. Use PNG, JPG, WEBP, or GIF.' });
@@ -541,7 +393,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, url: `images/uploads/${safeName}` });
     }
 
-    // Fallback to static files
     return serveStatic(req, res, pathname);
   } catch (err) {
     console.error('[SERVER ERROR]', err);
@@ -549,10 +400,15 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// Ensure auth file exists on startup
-loadAuth();
-
-server.listen(PORT, () => {
-  console.log(`Portfolio server running at http://localhost:${PORT}`);
-  console.log(`Admin dashboard available at http://localhost:${PORT}/admin.html`);
-});
+db.initDatabase()
+  .then(() => {
+    server.listen(PORT, () => {
+      console.log(`[MYSQL] Connected to ${db.DB_HOST}/${db.DB_NAME}`);
+      console.log(`Portfolio server running at http://localhost:${PORT}`);
+      console.log(`Admin dashboard available at http://localhost:${PORT}/admin.html`);
+    });
+  })
+  .catch((err) => {
+    console.error('[MYSQL CONNECTION FAILED]', err.message);
+    process.exit(1);
+  });
